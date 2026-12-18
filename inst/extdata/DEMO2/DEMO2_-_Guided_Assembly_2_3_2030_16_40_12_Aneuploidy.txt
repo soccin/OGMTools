@@ -1,0 +1,3 @@
+# CNV pipeline chromosome aneuploidy calling results
+# Version: 0000000000000000000000000000000000000000; installed on 2030-01-01 00:00:00
+#chr	types	fractChrLen	score	fractCN

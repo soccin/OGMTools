@@ -1,0 +1,8 @@
+# CNV pipeline calls
+# Version: 0000000000000000000000000000000000000000; installed on 2030-01-01 00:00:00
+# annotation_source=Bionano Solve 3.8.2 CNV annotation pipeline
+# command=run_cnv_annotation.py /home/bionano/access/local/jobs/202/output/contigs/annotation/cnv_partition_0/inputs/vap_params.txt
+# species=human_hg38
+#Id	Chromosome	Start	End	Size	Type	fractionalCopyNumber	CopyNumber	Confidence	CNFoldChange	Mask_overlap_fract	Algorithm	OverlapGenes	NearestNonOverlapGene	NearestNonOverlapGeneDistance	num_overlap_DGV_calls	UCSC_web_link1	ISCN
+9	9	20000000	21500000	1500001	loss	1.1	1	1	0.45	0.0	Region-based	GENET;GENEW	GENEY	8739.0	12.0	http://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=chr9:20000000-21500000	ogm[GRCh38] loss(9)(20000000_21500000)
+12	17	37000000	38200000	1200001	gain	12.6	13	1	5.3	0.0	Region-based	GENEX	-	-1.0	0.0	http://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=chr17:37000000-38200000	ogm[GRCh38] gain(17)(37000000_38200000)
