@@ -126,14 +126,15 @@ smap_table <- function(calls, sample, build, db) {
 
 # id, type, c1, p1, c2, p2: SmapEntryID, Type and the two breakends as
 #   written (RefcontigID1, RefStartPos, RefcontigID2, RefEndPos).
-# Calls 1 to 3 report one deletion three times; call 4 shares only its
-# first breakpoint. Calls 5 and 6 are near each other but do not overlap.
-# Calls 15 and 17 report one translocation twice. Calls 16 and 18 are
-# written with the higher breakend first.
+# Calls 1 and 2 are one deletion event. Call 3 is the same deletion at
+# neighboring labels, which is an event of its own. Calls 11 and 12 are an
+# inversion record, calls 13 and 20 a paired record. Calls 15 and 17 are
+# one translocation event. Calls 16 and 18 are written with the higher
+# breakend first.
 rvp_calls <- tribble(
   ~id, ~type,                    ~c1, ~p1,         ~c2, ~p2,         ~conf, ~size,    ~orient, ~vaf,  ~ctrl, ~link_id, ~genes,              ~fusion,
   1,   "deletion",               1,   1000000,     1,   1050000,     0.99,  48500.5,  "NA",    0.45,  0,     -1,       "GENEA;GENEB;GENEA", "-",
-  2,   "deletion",               1,   1000500,     1,   1050400,     0.9,   48400.2,  "NA",    0.4,   0,     -1,       "GENEA;GENEB",       "-",
+  2,   "deletion",               1,   1000000,     1,   1050000,     0.9,   48400.2,  "NA",    0.4,   0,     -1,       "GENEA;GENEB",       "-",
   3,   "deletion",               1,   1001000,     1,   1049000,     0.95,  46900,    "NA",    0.42,  0,     -1,       "GENEA;GENEB",       "-",
   4,   "deletion",               1,   1040000,     1,   2000000,     0.97,  955000.7, "NA",    0.2,   0,     -1,       "GENEB;GENEC",       "-",
   5,   "deletion",               2,   5000000,     2,   5010000,     0.99,  8200.3,   "NA",    0.5,   1.1,   -1,       "-",                 "-",
@@ -142,15 +143,16 @@ rvp_calls <- tribble(
   8,   "duplication",            4,   20000000,    4,   20300000,    0.99,  300000,   "NA",    0.25,  0,     -1,       "GENEE;GENEF",       "-",
   9,   "duplication_split",      4,   40000000,    4,   40120000,    0.98,  120000,   "NA",    0.22,  0,     -1,       "GENEG",             "-",
   10,  "duplication_inverted",   5,   15000000,    5,   15080000,    0.97,  80000,    "NA",    0.18,  0,     -1,       "-",                 "-",
-  11,  "inversion",              6,   30000000,    6,   31000000,    0.85,  1000000,  "NA",    0.35,  0,     12,       "GENEH",             "-",
-  12,  "inversion_partial",      6,   31000000,    -1,  -1,          0.85,  1000000,  "NA",    0.01,  -1,    11,       "-",                 "-",
-  13,  "inversion_paired",       7,   50000000,    7,   50600000,    0.8,   600000,   "NA",    0.3,   0,     -1,       "GENEI;GENEJ",       "-",
+  11,  "inversion",              6,   30000000,    6,   30200000,    0.85,  1000000,  "NA",    0.35,  0,     12,       "GENEH",             "-",
+  12,  "inversion_partial",      6,   31200000,    -1,  -1,          0.85,  1000000,  "NA",    0.01,  -1,    11,       "-",                 "-",
+  13,  "inversion_paired",       7,   50000000,    7,   50100000,    0.8,   600000,   "NA",    0.3,   0,     20,       "GENEI;GENEJ",       "-",
   14,  "deletion_nbase",         8,   43000000,    8,   47000000,    0.99,  3900000,  "NA",    0.5,   100,   -1,       "-",                 "-",
   15,  "translocation_interchr", 9,   130000000.5, 22,  23000000,    0.92,  -1,       "+/-",   0.3,   0,     -1,       "GENEK;GENEL",       "GENEK-GENEL",
   16,  "translocation_interchr", 14,  100000000,   11,  69000000,    0.88,  -1,       "-/+",   0.28,  0,     -1,       "GENEM;GENEN",       "GENEM-GENEN;GENE7-AS1-GENE8",
-  17,  "translocation_interchr", 9,   130001200,   22,  23001800,    0.6,   -1,       "+/-",   0.05,  0,     -1,       "GENEK;GENEL",       "GENEK-GENEL",
+  17,  "translocation_interchr", 9,   130000000.5, 22,  23000000,    0.6,   -1,       "+/-",   0.05,  0,     -1,       "GENEK;GENEL",       "GENEK-GENEL",
   18,  "translocation_intrachr", 12,  60000000,    12,  20000000,    0.75,  -1,       "+/-",   0.15,  0,     -1,       "GENEO",             "GENEO-GENEP;GENEO-GENEQ",
-  19,  "translocation_interchr", 23,  70000000,    24,  15000000,    0.7,   -1,       "-/-",   0.1,   0,     -1,       "-",                 "-"
+  19,  "translocation_interchr", 23,  70000000,    24,  15000000,    0.7,   -1,       "-/-",   0.1,   0,     -1,       "-",                 "-",
+  20,  "inversion_paired",       7,   50600000,    7,   50700000,    0.8,   600000,   "NA",    0.3,   0,     13,       "GENEI;GENEJ",       "-"
 ) |>
   mutate(
     zygosity = "unknown",
@@ -162,8 +164,9 @@ denovo_calls <- tribble(
   1,   "insertion",              1,   2500000,  1,   2520000,  0.99,  3799.9,  "NA",    0.16,  1.1,   -1,       "-",           "-",            "heterozygous",
   2,   "deletion",               1,   24000000, 1,   24250000, 0.99,  212749.4, "NA",   0.49,  0,     -1,       "GENER;GENES", "-",            "heterozygous",
   3,   "deletion",               9,   21000000, 9,   22500000, 0.99,  1480000, "NA",    1,     0,     -1,       "GENET",       "-",            "homozygous",
-  4,   "inversion",              16,  15500000, 16,  16400000, 0.7,   900000,  "NA",    0.4,   35.2,  -1,       "-",           "-",            "unknown",
-  5,   "translocation_interchr", 6,   90000000, 8,   128000000, 0.95, -1,      "+/+",   0.33,  0,     -1,       "GENEU;GENEV", "GENEU-GENEV",  "unknown"
+  4,   "inversion",              16,  15500000, 16,  15600000, 0.7,   900000,  "NA",    0.4,   35.2,  6,        "-",           "-",            "unknown",
+  5,   "translocation_interchr", 6,   90000000, 8,   128000000, 0.95, -1,      "+/+",   0.33,  0,     -1,       "GENEU;GENEV", "GENEU-GENEV",  "unknown",
+  6,   "inversion_partial",      16,  14600000, -1,  -1,       0.7,   900000,  "NA",    0.01,  -1,    4,        "-",           "-",            "unknown"
 ) |>
   mutate(iscn = str_glue("{type}({c1})({int(p1)}_{int(p2)})"))
 
@@ -203,8 +206,6 @@ cnv <- tribble(
     across(c(fractionalCopyNumber, Confidence), as.character)
   )
 
-# The bare CNV file of DEMO1 is named with `___` where its smap has `_-_`,
-# as some Access exports are.
 cnv |>
   transmute(Id, Chromosome, Start, End, Width = size, Type, fractionalCopyNumber,
             CopyNumber, Confidence, AlleleFreq = frac, Mask_overlap_fract = "0",
@@ -212,7 +213,7 @@ cnv |>
   write_export(
     c("# CNV pipeline calls", CNV_VERSION,
       "#Id\tChromosome\tStart\tEnd\tWidth\tType\tfractionalCopyNumber\tCopyNumber\tConfidence\tAlleleFreq\tMask_overlap_fract\tAlgorithm"),
-    fs::path(OUT, "DEMO1", "DEMO1___Rare_Variant_Analysis_1_15_2030_9_5_7_CNV.txt")
+    fs::path(OUT, "DEMO1", "DEMO1_-_Rare_Variant_Analysis_1_15_2030_9_5_7_CNV.txt")
   )
 
 cnv |>
@@ -245,7 +246,7 @@ tribble(
   ~chr, ~types, ~fractChrLen, ~score,   ~fractCN,
   "8",  "gain", "1",          "1",      "2.95",
   "21", "gain", "0.82",       "0.0021", "2.03",
-  "23", "loss", "0.994",      "0.87",   "1.1"
+  "23", "loss", "0.994",      "0.9985", "1.1"
 ) |>
   write_export(
     ANEUPLOIDY_COMMENTS,
@@ -257,21 +258,3 @@ write_lines(
   ANEUPLOIDY_COMMENTS,
   fs::path(OUT, "DEMO2", "DEMO2_-_Guided_Assembly_2_3_2030_16_40_12_Aneuploidy.txt")
 )
-
-# ---- Chromosome lengths ------------------------------------------------
-
-# FASTA index of GRCh37 with UCSC names: name, length, offset, bases per
-# line, bytes per line. Offsets assume 60 bases per line.
-tibble(
-  name = str_c("chr", c(1:22, "X", "Y")),
-  len = c(249250621, 243199373, 198022430, 191154276, 180915260, 171115067,
-          159138663, 146364022, 141213431, 135534747, 135006516, 133851895,
-          115169878, 107349540, 102531392, 90354753, 81195210, 78077248,
-          59128983, 63025520, 48129895, 51304566, 155270560, 59373566)
-) |>
-  mutate(
-    offset = cumsum(str_length(name) + 2) + lag(cumsum(len + ceiling(len / 60)), default = 0),
-    across(c(len, offset), \(x) sprintf("%.0f", x)),
-    linebases = "60", linewidth = "61"
-  ) |>
-  write_tsv(fs::path(OUT, "GRCh37.fa.fai"), col_names = FALSE)

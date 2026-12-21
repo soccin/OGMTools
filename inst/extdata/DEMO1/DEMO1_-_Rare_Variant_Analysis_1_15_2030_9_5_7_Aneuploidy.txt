@@ -3,4 +3,4 @@
 #chr	types	fractChrLen	score	fractCN
 8	gain	1	1	2.95
 21	gain	0.82	0.0021	2.03
-23	loss	0.994	0.87	1.1
+23	loss	0.994	0.9985	1.1
