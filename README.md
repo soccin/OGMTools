@@ -1,11 +1,10 @@
 # OGMTools
 
-R package for reading and processing Optical genome mapping (OGM) data.
+R package that turns the text exports of Bionano Access (optical genome
+mapping, OGM) into two tables: one row per structural variant event and
+one row per copy number segment.
 
-It reads the text exports of Bionano Access into tibbles and provides a
-few functions that work on those tibbles.
-
-| Export | Content | Reader |
+| File | Content | Reader |
 |---|---|---|
 | `*_Annotated_SV.smap` | structural variant calls | `read_smap()` |
 | `*_CNV.txt`, `*_Annotated_CNV.txt` | copy number segments | `read_cnv()` |
@@ -18,7 +17,7 @@ devtools::load_all("path/to/OGMTools")   # use from source, no install
 devtools::install("path/to/OGMTools")    # or install
 ```
 
-`IRanges` comes from Bioconductor; the other dependencies are on CRAN.
+All dependencies are on CRAN.
 
 ## Use
 
@@ -26,75 +25,76 @@ devtools::install("path/to/OGMTools")    # or install
 library(OGMTools)
 library(tidyverse)
 
-# One row per export under a folder: pipeline, export time, job, build
-# and the paths of its smap, CNV and aneuploidy files.
+# One row per export under a folder.
 ex <- ogm_exports("path/to/ogm")
 
-# Choose one export per sample, here the latest Rare Variant Analysis.
-ex <- ex |>
-  mutate(sample = fs::path_file(dir)) |>
-  filter(pipeline == "Rare Variant Analysis") |>
-  slice_max(stamp, by = sample)
+# Look at these before you use the tables.
+filter(ex, !is.na(problem))   # a file cannot be read
+filter(ex, !names_agree)      # the files may not belong to one job
 
-# SV calls. The readers skip the NA paths of exports that lack a file.
-sv <- read_smap(ex$smap) |>
-  left_join(select(ex, sample, file = smap), by = "file")
+ex <- filter(ex, is.na(problem))
 
-sv |>
-  filter(ctrl_pct == 0, svtype != "INS") |>
-  sv_collapse()                       # one row per SV, with n_calls
+events <- ogm_events(ex)      # one row per SV event
+segments <- ogm_segments(ex)  # one row per copy number segment
 
-sv_fusions(sv) |> distinct(sample, gene1, gene2) |> count(gene1, gene2, sort = TRUE)
-sv_genes(sv) |> distinct(sample, gene) |> count(gene, sort = TRUE)
+# The package derives no sample name. Join your own table; export_name and
+# stamp together identify an export.
+events <- left_join(events, samples, by = c("export_name", "stamp"))
 
-# Copy number: segments plus whole-chromosome calls, merged per sample.
-cnv <- read_cnv(ex$cnv)
-whole <- read_aneuploidy(ex$aneuploidy) |>
-  aneuploidy_as_cnv("path/to/genome.fa.fai")
-
-bind_rows(segment = cnv, chromosome = whole, .id = "source") |>
-  mutate(sample = fs::path_file(fs::path_dir(file))) |>
-  cnv_merge(by = sample)
+# Merge neighboring CNV segments of the same direction.
+segments |>
+  filter(source == "cnv") |>
+  cnv_merge(by = c(export_name, stamp))
 ```
+
+`ogm_exports()` stops when two exports have the same `export_name` and
+`stamp`. Move the files into one folder, or give a narrower `path`.
 
 ## Functions
 
-Each format has three functions. `read_*_raw()` returns the file as
-written: Bionano column names, numbers as doubles, `-` and `NA` as
-missing, and a `file` column with the path. `tidy_*()` adds the standard
-columns. `read_*()` runs both.
-
 | Function | Result |
 |---|---|
-| `read_smap()`, `read_smap_raw()`, `tidy_smap()` | SV calls |
-| `read_cnv()`, `read_cnv_raw()`, `tidy_cnv()` | copy number segments |
-| `read_aneuploidy()`, `read_aneuploidy_raw()`, `tidy_aneuploidy()` | whole-chromosome calls |
-| `ogm_exports()` | one row per export under a folder |
-| `sv_fusions()`, `sv_genes()` | one row per fusion, or per overlapped gene |
-| `sv_collapse()` | one row per SV when a file reports it several times |
+| `ogm_exports()` | one row per export: files, build, job, problems |
+| `ogm_events()` | one row per SV event |
+| `ogm_segments()` | one row per copy number segment |
 | `cnv_merge()` | neighboring segments merged |
-| `aneuploidy_as_cnv()` | whole-chromosome calls with `start` and `end` |
+| `read_smap()`, `read_cnv()`, `read_aneuploidy()` | tidy tables: the standard columns in front of the raw columns |
+| `read_smap_raw()`, `read_cnv_raw()`, `read_aneuploidy_raw()` | the files as written |
+| `tidy_smap()`, `tidy_cnv()`, `tidy_aneuploidy()` | tidy tables from raw tables |
 
-Standard columns:
+What to know before you use the tables:
 
-| Table | Columns |
-|---|---|
-| SV | `file`, `sv_id`, `chrom1`, `pos1`, `strand1`, `chrom2`, `pos2`, `strand2`, `svtype`, `svtype_raw`, `svlen`, `vaf`, `confidence`, `ctrl_pct`, `genes`, `fusion`, `build` |
-| CNV | `file`, `chrom`, `start`, `end`, `direction`, `cnf`, `tcn`, `confidence` |
-| Aneuploidy | `file`, `chrom`, `direction`, `frac_chr_len`, `cnf`, `score` |
+- A value that the documented rules do not determine is `NA`. The strands
+  of all translocations in smap 0.9 files are `NA` for this reason.
+- `strand1` and `strand2` are `+` when the junction carries the reference
+  below the position and `-` when it carries it above.
+- Every table with positions has a `build` column. The package does not
+  lift positions over.
+- For `INS` and `DEL` events the positions are the labels on both sides of
+  the event, not its breakpoints.
+- An event is a group of calls at identical positions. One variant can be
+  more than one event.
+- The package filters no SV call. The flags `masked`, `low_confidence` and
+  `poor_support` reproduce the filters of Bionano's VCF converter.
+- An aneuploidy segment and CNV segments can cover the same bases. Use the
+  `source` column to take one of the two.
+- A damaged file, or a smap version the package does not know, is an error.
 
-Chromosomes are factors with levels `1` to `22`, `X`, `Y`. The readers do
-not guess a sample name; derive it from `file`. See `?read_smap`,
-`?read_cnv` and `?read_aneuploidy` for the meaning of each column.
+The help pages define every column.
 
 ## Code layout
 
 | File | Content |
 |---|---|
-| `R/bionano.R` | what the export formats share: finding the column name line, types, missing values, chromosome names |
-| `R/smap.R`, `R/cnv.R`, `R/aneuploidy.R` | one format each: raw reader, tidy step, wrapper; `cnv_merge()` and `aneuploidy_as_cnv()` sit with their format |
-| `R/sv.R` | functions on SV calls |
-| `R/exports.R` | export inventory |
+| `R/raw.R` | reading and checking the three kinds of file |
+| `R/tidy.R` | what the tidy functions share: chromosomes, rounding, build |
+| `R/smap.R`, `R/cnv.R`, `R/aneuploidy.R` | one kind of file each; `cnv_merge()` is in `R/cnv.R` |
+| `R/exports.R` | inventory of the exports |
+| `R/events.R`, `R/segments.R` | the two output tables |
+| `R/messages.R` | how errors and warnings are raised |
+
+IDs in the comments, such as `EV1` or `D33`, are those of the
+specification of the package.
 
 ## Tests
 
