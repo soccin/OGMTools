@@ -6,23 +6,24 @@
 \alias{OGMTools-package}
 \title{OGMTools: read and process optical genome mapping data}
 \description{
-Readers for Bionano Access exports and functions that work on the
-tables they return.
+The package turns the text exports of Bionano Access into two tables:
+one row per structural variant event, and one row per copy number
+segment.
 }
 \details{
-Each file format has three functions: \verb{read_*_raw()} returns the file
-as written, \verb{tidy_*()} adds the standard columns, and \verb{read_*()} runs
-both.\tabular{ll}{
-   Export \tab Reader \cr
-   \verb{*_Annotated_SV.smap} \tab \code{\link[=read_smap]{read_smap()}} \cr
-   \verb{*_CNV.txt}, \verb{*_Annotated_CNV.txt} \tab \code{\link[=read_cnv]{read_cnv()}} \cr
-   \verb{*_Aneuploidy.txt} \tab \code{\link[=read_aneuploidy]{read_aneuploidy()}} \cr
+It has three layers:\tabular{lll}{
+   Layer \tab Functions \tab Result \cr
+   Output \tab \code{\link[=ogm_exports]{ogm_exports()}}, \code{\link[=ogm_events]{ogm_events()}}, \code{\link[=ogm_segments]{ogm_segments()}} \tab Inventory of the exports, SV events, copy number segments \cr
+   Tidy \tab \code{\link[=tidy_smap]{tidy_smap()}}, \code{\link[=tidy_cnv]{tidy_cnv()}}, \code{\link[=tidy_aneuploidy]{tidy_aneuploidy()}} \tab Standard columns in front of the raw columns \cr
+   Raw \tab \code{\link[=read_smap_raw]{read_smap_raw()}}, \code{\link[=read_cnv_raw]{read_cnv_raw()}}, \code{\link[=read_aneuploidy_raw]{read_aneuploidy_raw()}} \tab The files as written \cr
 }
 
 
-\code{\link[=ogm_exports]{ogm_exports()}} lists the exports under a folder. \code{\link[=sv_fusions]{sv_fusions()}},
-\code{\link[=sv_genes]{sv_genes()}} and \code{\link[=sv_collapse]{sv_collapse()}} work on SV calls; \code{\link[=cnv_merge]{cnv_merge()}} and
-\code{\link[=aneuploidy_as_cnv]{aneuploidy_as_cnv()}} work on copy number calls.
+\code{\link[=read_smap]{read_smap()}}, \code{\link[=read_cnv]{read_cnv()}} and \code{\link[=read_aneuploidy]{read_aneuploidy()}} run the raw and the
+tidy step. \code{\link[=cnv_merge]{cnv_merge()}} merges neighboring segments.
+
+A value that the documented rules do not determine is \code{NA}. The package
+stops on input it does not know.
 }
 \author{
 \strong{Maintainer}: nds \email{soccin@mskcc.org}

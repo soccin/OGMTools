@@ -7,34 +7,49 @@
 ogm_exports(path)
 }
 \arguments{
-\item{path}{Folder to search, including its subfolders.}
+\item{path}{One or more folders, searched with all their subfolders.}
 }
 \value{
 A tibble with one row per export:
 \describe{
-\item{\code{dir}}{Folder that holds the files.}
-\item{\code{export}}{File name without the file type ending; taken from
-the SV file when there is one.}
-\item{\code{pipeline}}{\verb{Rare Variant Analysis}, \verb{De novo} or
-\verb{Guided Assembly}, from the file name.}
-\item{\code{stamp}}{Export time from the file name.}
-\item{\code{job_id}}{Access job number, from the SV file.}
-\item{\code{build}}{Genome build, from the SV file.}
-\item{\code{smap}, \code{cnv}, \code{aneuploidy}}{Paths of the three files; \code{NA}
-when the export has no such file.}
+\item{\code{export_name}}{File name without its ending and time stamp, from
+the smap, else the CNV file, else the aneuploidy file.}
+\item{\code{stamp}}{Time stamp as written in the file name.}
+\item{\code{folder}}{Folder that holds the files.}
+\item{\code{names_agree}}{Whether all files of the export have the same
+name before the time stamp.}
+\item{\code{class}}{\code{checked}, \code{contradicted} or \verb{not checked}: whether the
+rule for translocation strands holds for this kind of smap.
+\code{unknown} for a smap version the package does not know. \code{NA} without
+a smap.}
+\item{\code{problem}}{\code{NA} when every file can be read, else the first
+error.}
+\item{\code{smap_version}, \code{pipeline}}{From the header of the smap.}
+\item{\code{job_id}}{Access job number, from the smap or the CNV file.}
+\item{\code{build}}{\code{GRCh37} or \code{GRCh38}, from the smap or the CNV file.}
+\item{\code{smap}, \code{cnv}, \code{aneuploidy}}{Paths of the files; \code{NA} when the
+export has no such file.}
 }
 }
 \description{
-One export is the set of files Access writes for one analysis job: an
-SV file (\verb{*_Annotated_SV.smap}), a CNV file (\verb{*_CNV.txt} or
+One export is the set of files Access writes for one analysis job: an SV
+file (\verb{*_Annotated_SV.smap}), a CNV file (\verb{*_CNV.txt} or
 \verb{*_Annotated_CNV.txt}) and an aneuploidy file (\verb{*_Aneuploidy.txt}).
-A sample folder often holds several exports (reruns, merged flowcells,
-other pipelines, other genome builds). \code{ogm_exports()} returns one row
-per export so that one can be chosen for each sample.
+\code{ogm_exports()} returns one row per export. The table is the input of
+\code{\link[=ogm_events]{ogm_events()}} and \code{\link[=ogm_segments]{ogm_segments()}}; filter it first to choose exports.
 }
 \details{
-Files of one export are paired by folder and export time stamp, because
-their name prefixes do not always agree. Hidden files are skipped.
+Files are paired by folder and by the time stamp in the file name. The
+package cannot verify a pair. Check every export with \code{names_agree}
+\code{FALSE} against the records of the lab before you use its tables.
+
+A file that cannot be read does not stop the function: \code{problem} says
+what is wrong. \code{ogm_events()} and \code{ogm_segments()} stop on such a row,
+so filter it out with \code{filter(exports, is.na(problem))}.
+
+The package derives no sample name. Join a sample table on \code{export_name}
+and \code{stamp}; the two together identify an export. Two exports with the
+same key are an error.
 }
 \examples{
 ogm_exports(system.file("extdata", package = "OGMTools"))

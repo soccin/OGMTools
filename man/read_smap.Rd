@@ -13,66 +13,73 @@ read_smap_raw(path)
 tidy_smap(raw)
 }
 \arguments{
-\item{path}{Paths of \code{.smap} files. \code{NA} entries are skipped, so the
+\item{path}{Paths of \code{.smap} files. \code{NA} entries are left out, so the
 \code{smap} column of \code{\link[=ogm_exports]{ogm_exports()}} can be passed as it is.}
 
 \item{raw}{Output of \code{read_smap_raw()}.}
 }
 \value{
-A tibble with one row per SV call.
+A tibble. \code{read_smap_raw()} returns one row per data line;
+\code{tidy_smap()} and \code{read_smap()} one row per call.
 }
 \description{
-\code{read_smap()} reads one or more \verb{*_Annotated_SV.smap} exports into a
+\code{read_smap()} reads one or more \verb{*_Annotated_SV.smap} files into a
 tibble with one row per call. It runs two steps, which can also be
 called on their own:
 }
 \details{
 \enumerate{
 \item \code{read_smap_raw()} returns the files as written: every Bionano column
-under its original name, numeric columns as doubles, text columns as
-character, \code{-} and \code{NA} as missing. The marker value \code{-1} is left as
-it is.
-\item \code{tidy_smap()} puts the standard columns below in front. The Bionano
-columns \code{SmapEntryID}, \code{Type}, \code{VAF}, \code{Confidence},
-\verb{Present_in_\%_of_BNG_control_samples}, \code{OverlapGenes} and
-\code{PutativeGeneFusion} are renamed to their standard names. All other
-Bionano columns follow unchanged, including the ones the breakends,
-\code{svlen} and \code{build} are computed from.
+under its own name, with the types the file declares. An empty field,
+\code{-} and \code{NA} are missing. \code{-1} is left as it is.
+\item \code{tidy_smap()} puts the standard columns below in front of the raw
+columns. It changes and drops no raw column.
 }
 
-Files with different column sets (Rare Variant Analysis exports have 49
-columns, De novo and Guided Assembly exports 52) can be read together;
-a column missing from a file is \code{NA} for its rows.
+The files are read strictly. A damaged file, a smap version that the
+package does not know, a missing required column or a genome build that
+cannot be read is an error, and nothing is returned.
 
-The \code{Sample} column of a smap is not a reliable sample name. Derive one
-from \code{file}, for example
-\code{mutate(sample = fs::path_file(fs::path_dir(file)))}.
+An \code{inversion_partial} row is the second line of an inversion record. It
+is folded into the \code{inversion} row it is linked to, so the tidy table can
+have fewer rows than the raw table. An inversion row that is not part of
+a valid record keeps its own row, with \code{NA} strands and a warning.
 }
 \section{Standard columns}{
 
 \describe{
-\item{\code{file}}{Path of the file the call was read from.}
+\item{\code{file}}{Path of the file, as given.}
+\item{\code{smap_version}, \code{pipeline}}{From the header of the file.}
 \item{\code{sv_id}}{\code{SmapEntryID}; unique within a file.}
-\item{\code{chrom1}, \code{pos1}, \code{strand1}, \code{chrom2}, \code{pos2}, \code{strand2}}{The
-two breakends. Chromosomes are factors with levels \code{1} to \code{22},
-\code{X}, \code{Y}. Positions are rounded to integers. The breakend that is
-lower in the genome comes first, whatever the order in the file.
-Strands are the two halves of \code{Orientation}, which Bionano gives
-for translocations only, and stay with their breakend. \code{chrom2} and
-\code{pos2} are missing for calls with one breakpoint
-(\code{inversion_partial}).}
-\item{\code{svtype}}{\code{DEL}, \code{DUP}, \code{INS}, \code{INV} or \code{TRA}.
-\code{duplication_inverted} is an \code{INV}.}
-\item{\code{svtype_raw}}{Bionano \code{Type}.}
-\item{\code{svlen}}{\code{SVsize} as an integer; missing for translocations.}
-\item{\code{vaf}, \code{confidence}}{\code{VAF} and \code{Confidence}; \code{-1} is missing.
-Bionano gives most duplications a \code{Confidence} of \code{-1}, so their
-\code{confidence} is \code{NA}.}
-\item{\code{ctrl_pct}}{\verb{Present_in_\%_of_BNG_control_samples}; \code{-1} is
-missing.}
-\item{\code{genes}, \code{fusion}}{\code{OverlapGenes} and \code{PutativeGeneFusion}, as
-\verb{;}-separated lists. See \code{\link[=sv_genes]{sv_genes()}} and \code{\link[=sv_fusions]{sv_fusions()}}.}
-\item{\code{build}}{Genome build named in \code{ISCN}, for example \code{GRCh37}.}
+\item{\code{svtype}}{\code{DEL}, \code{INS}, \code{DUP}, \code{INV}, \code{TRA}, or \code{NA} for a
+\code{Type} without a rule. \code{duplication_inverted} is \code{DUP}.}
+\item{\code{svtype_raw}}{\code{Type}.}
+\item{\code{build}}{\code{GRCh37} or \code{GRCh38}, read from \code{ISCN} and
+\code{UCSC_web_link1}.}
+\item{\code{chrom1}, \code{pos1}, \code{chrom2}, \code{pos2}}{The two positions.
+Chromosomes are factors with levels \code{1} to \code{22}, \code{X}, \code{Y}. Positions
+are integers, rounded half up. For a translocation the breakend that
+is lower in the genome comes first. For an insertion or a deletion
+the positions are the labels on both sides of the event, not its
+breakpoints.}
+\item{\code{strand1}, \code{strand2}}{\code{+} when the map carries the reference
+below the position, \code{-} when it carries it above: \code{+}/\code{-} is the
+junction of a deletion, \code{-}/\code{+} of a tandem duplication, \code{+}/\code{+} and
+\code{-}/\code{-} of an inversion. Given for inversion records and for the
+translocations of smap 0.91 and 0.92. \code{NA} for every translocation
+of a smap 0.9 file, because no document gives a rule that holds for
+these files.}
+\item{\code{svlen}}{\code{SVsize} as an integer; \code{NA} for translocations.}
+\item{\code{confidence}, \code{vaf}, \code{ctrl_pct}}{\code{Confidence}, \code{VAF} and
+\verb{Present_in_\%_of_BNG_control_samples}; \code{-1} is \code{NA}. A missing
+confidence does not mean a bad call.}
+\item{\code{genes}, \code{fusion}}{\code{OverlapGenes} and \code{PutativeGeneFusion},
+unchanged.}
+\item{\code{link_id}}{\code{LinkID}; \code{NA} for no link.}
+\item{\code{link_start}, \code{link_end}}{Positions of the other row of a valid
+inversion record.}
+\item{\code{masked}, \code{low_confidence}, \code{poor_support}}{The three filters of
+Bionano's VCF converter, as flags. The package filters nothing.}
 }
 }
 

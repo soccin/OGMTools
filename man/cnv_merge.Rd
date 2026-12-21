@@ -7,30 +7,33 @@
 cnv_merge(cnv, gap = 5e+05, by = file)
 }
 \arguments{
-\item{cnv}{Segments from \code{\link[=read_cnv]{read_cnv()}}, or any table with \code{chrom},
-\code{direction}, \code{start} and \code{end}, such as the output of
-\code{\link[=aneuploidy_as_cnv]{aneuploidy_as_cnv()}}.}
+\item{cnv}{Segments from \code{\link[=read_cnv]{read_cnv()}} or \code{\link[=ogm_segments]{ogm_segments()}}. \code{chrom},
+\code{start}, \code{end}, \code{direction} and \code{build} must not be missing in any
+row.}
 
-\item{gap}{Segments separated by fewer than \code{gap} bp are merged. The
-default is 500 kb.}
+\item{gap}{Highest number of uncovered bases between two segments that
+are merged.}
 
-\item{by}{Columns that identify a sample (tidy-select). The default,
-\code{file}, suits segments from \code{\link[=read_cnv]{read_cnv()}} alone. Segments and
-aneuploidy calls of one sample come from different files, so name a
-sample column to merge them with each other.}
+\item{by}{Columns that define a group (tidy-select). The default is
+\code{file}. They must not hold \code{NA}.}
 }
 \value{
-A tibble with the \code{by} columns, \code{chrom}, \code{direction}, \code{start},
-\code{end} and \code{size} (bp), one row per merged segment.
+A tibble with the \code{by} columns, \code{build}, \code{chrom}, \code{start},
+\code{end}, \code{direction}, \code{n_segments} (number of segments merged), and
+\code{cnf_min} and \code{cnf_max} (lowest and highest \code{cnf} among them).
 }
 \description{
-Segments of one sample, chromosome and direction that overlap, touch
-or lie less than \code{gap} bp apart become one segment. Uses
-\code{\link[IRanges:reduce]{IRanges::reduce()}}.
+Segments of one group, build, chromosome and direction become one
+segment when at most \code{gap} bases lie between them that neither covers.
+Overlapping, nested and adjacent segments always merge.
+}
+\details{
+With a \code{gap} longer than a segment of the other direction, the function
+merges across that segment.
 }
 \examples{
 ex <- ogm_exports(system.file("extdata", package = "OGMTools"))
-cnv <- read_cnv(ex$cnv)
-cnv_merge(cnv)
-cnv_merge(cnv, gap = 3e7)
+segments <- ogm_segments(ex)
+cnv_merge(dplyr::filter(segments, source == "cnv"))
+cnv_merge(dplyr::filter(segments, source == "cnv"), gap = 3e7)
 }

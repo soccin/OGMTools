@@ -6,45 +6,52 @@
 \alias{tidy_aneuploidy}
 \title{Read Bionano whole-chromosome aneuploidy calls}
 \usage{
-read_aneuploidy(path)
+read_aneuploidy(path, build = NA)
 
 read_aneuploidy_raw(path)
 
-tidy_aneuploidy(raw)
+tidy_aneuploidy(raw, build = NA)
 }
 \arguments{
-\item{path}{Paths of aneuploidy files. \code{NA} entries are skipped, so the
+\item{path}{Paths of aneuploidy files. \code{NA} entries are left out, so the
 \code{aneuploidy} column of \code{\link[=ogm_exports]{ogm_exports()}} can be passed as it is.}
+
+\item{build}{\code{NA}, \code{"GRCh37"} or \code{"GRCh38"}: the build of the files.}
 
 \item{raw}{Output of \code{read_aneuploidy_raw()}.}
 }
 \value{
-A tibble with one row per call; zero rows for files without
-calls.
+A tibble with one row per line; zero rows for a file without
+data lines.
 }
 \description{
-\code{read_aneuploidy()} reads one or more \verb{*_Aneuploidy.txt} exports into a
-tibble with one row per call. It runs two steps, which can also be
-called on their own:
+\code{read_aneuploidy()} reads one or more \verb{*_Aneuploidy.txt} files into a
+tibble with one row per line of the file. It runs two steps, which can
+also be called on their own:
 }
 \details{
 \enumerate{
 \item \code{read_aneuploidy_raw()} returns the files as written: the Bionano
 columns \code{chr}, \code{types}, \code{fractChrLen}, \code{score} and \code{fractCN}.
-\item \code{tidy_aneuploidy()} replaces them with the standard columns below.
+\item \code{tidy_aneuploidy()} puts the standard columns below in front of the
+raw columns. It changes and drops no raw column.
 }
+
+Rows with a high \code{score} are calls. What a row with a low \code{score} means
+is not known; every row is kept here. \code{\link[=ogm_segments]{ogm_segments()}} applies a cutoff.
 }
 \section{Standard columns}{
 
 \describe{
-\item{\code{file}}{Path of the file the call was read from.}
+\item{\code{file}}{Path of the file, as given.}
+\item{\code{build}}{The \code{build} argument. These files name no build.}
 \item{\code{chrom}}{\code{chr} as a factor with levels \code{1} to \code{22}, \code{X}, \code{Y}.}
-\item{\code{direction}}{\code{types}: \code{gain} or \code{loss}.}
+\item{\code{direction}}{\code{gain} or \code{loss}; \code{NA} for any other \code{types}.}
 \item{\code{frac_chr_len}}{\code{fractChrLen}, the fraction of the chromosome
-the call covers.}
-\item{\code{cnf}}{\code{fractCN}, the fractional copy number.}
-\item{\code{score}}{\code{score}.}
+that is consistent with the event.}
+\item{\code{cnf}}{\code{fractCN}, the likely copy number of the chromosome.}
 }
+\code{score} is a raw column and stays among them.
 }
 
 \examples{

@@ -6,63 +6,66 @@
 \alias{tidy_cnv}
 \title{Read Bionano copy number segments}
 \usage{
-read_cnv(path)
+read_cnv(path, build = NA)
 
 read_cnv_raw(path)
 
-tidy_cnv(raw)
+tidy_cnv(raw, build = NA)
 }
 \arguments{
-\item{path}{Paths of CNV files. \code{NA} entries are skipped, so the \code{cnv}
+\item{path}{Paths of CNV files. \code{NA} entries are left out, so the \code{cnv}
 column of \code{\link[=ogm_exports]{ogm_exports()}} can be passed as it is.}
+
+\item{build}{\code{NA}, \code{"GRCh37"} or \code{"GRCh38"}: the build of the files that
+state none. A value that differs from the build a file states is an
+error.}
 
 \item{raw}{Output of \code{read_cnv_raw()}.}
 }
 \value{
-A tibble with one row per segment; zero rows for files without
-calls.
+A tibble with one row per segment; zero rows for a file without
+segments.
 }
 \description{
 \code{read_cnv()} reads one or more \verb{*_CNV.txt} or \verb{*_Annotated_CNV.txt}
-exports into a tibble with one row per segment. It runs two steps,
-which can also be called on their own:
+files into a tibble with one row per segment. It runs two steps, which
+can also be called on their own:
 }
 \details{
 \enumerate{
 \item \code{read_cnv_raw()} returns the files as written: every Bionano column
-under its original name, numeric columns as doubles, text columns as
-character, \code{-} and \code{NA} as missing.
-\item \code{tidy_cnv()} replaces the columns named below with the standard
-columns and puts them in front. All other Bionano columns follow
-under their original names.
+under its own name. An empty field, \code{-} and \code{NA} are missing.
+\item \code{tidy_cnv()} puts the standard columns below in front of the raw
+columns. It changes and drops no raw column.
 }
 
-The two flavors can be read together. Two quantities have different
-column names in different files, and each name is kept as its own
-column, \code{NA} where a file lacks it:
-\itemize{
-\item the segment length, \code{Width} or \code{Size}, which is \code{end - start + 1};
-\item the change in copy number relative to the expected copy number,
-\code{AlleleFreq}, \code{VAF} or \code{CNFoldChange}. On autosomes it is
-\code{abs(cnf - 2) / 2}. \code{dplyr::coalesce()} joins the three columns.
-}
+An annotated file states its genome build. A plain \verb{*_CNV.txt} file does
+not: its build is the \code{build} argument. \code{\link[=ogm_segments]{ogm_segments()}} passes the
+build of the export.
+
+Gain and loss are relative to the baseline of the sample, not absolute
+copy number states.
 }
 \section{Standard columns}{
 
 \describe{
-\item{\code{file}}{Path of the file the segment was read from.}
+\item{\code{file}}{Path of the file, as given.}
+\item{\code{cnv_id}}{\code{Id}; unique within a file.}
+\item{\code{build}}{Genome build, see above.}
 \item{\code{chrom}}{\code{Chromosome} as a factor with levels \code{1} to \code{22}, \code{X},
 \code{Y}.}
-\item{\code{start}, \code{end}}{\code{Start} and \code{End} as integers.}
-\item{\code{direction}}{\code{Type}: \code{gain} or \code{loss}.}
-\item{\code{cnf}}{\code{fractionalCopyNumber}.}
-\item{\code{tcn}}{\code{CopyNumber} as an integer.}
+\item{\code{start}, \code{end}, \code{width}}{Integers; \code{width} is
+\code{end - start + 1}.}
+\item{\code{direction}}{\code{gain} or \code{loss}; \code{NA} for any other \code{Type}.}
+\item{\code{cnf}, \code{tcn}}{\code{fractionalCopyNumber}, and \code{CopyNumber} as an
+integer.}
 \item{\code{confidence}}{\code{Confidence}.}
+\item{\code{masked}}{\code{TRUE} when \code{Mask_overlap_fract} is 0.45 or more.}
 }
 }
 
 \examples{
 ex <- ogm_exports(system.file("extdata", package = "OGMTools"))
-cnv <- read_cnv(ex$cnv)
+cnv <- read_cnv(ex$cnv[1], build = ex$build[1])
 dplyr::count(cnv, chrom, direction)
 }

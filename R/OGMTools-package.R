@@ -1,47 +1,30 @@
 #' OGMTools: read and process optical genome mapping data
 #'
-#' Readers for Bionano Access exports and functions that work on the
-#' tables they return.
+#' The package turns the text exports of Bionano Access into two tables:
+#' one row per structural variant event, and one row per copy number
+#' segment.
 #'
-#' Each file format has three functions: `read_*_raw()` returns the file
-#' as written, `tidy_*()` adds the standard columns, and `read_*()` runs
-#' both.
+#' It has three layers:
 #'
-#' | Export | Reader |
-#' |---|---|
-#' | `*_Annotated_SV.smap` | [read_smap()] |
-#' | `*_CNV.txt`, `*_Annotated_CNV.txt` | [read_cnv()] |
-#' | `*_Aneuploidy.txt` | [read_aneuploidy()] |
+#' | Layer | Functions | Result |
+#' |---|---|---|
+#' | Output | [ogm_exports()], [ogm_events()], [ogm_segments()] | Inventory of the exports, SV events, copy number segments |
+#' | Tidy | [tidy_smap()], [tidy_cnv()], [tidy_aneuploidy()] | Standard columns in front of the raw columns |
+#' | Raw | [read_smap_raw()], [read_cnv_raw()], [read_aneuploidy_raw()] | The files as written |
 #'
-#' [ogm_exports()] lists the exports under a folder. [sv_fusions()],
-#' [sv_genes()] and [sv_collapse()] work on SV calls; [cnv_merge()] and
-#' [aneuploidy_as_cnv()] work on copy number calls.
+#' [read_smap()], [read_cnv()] and [read_aneuploidy()] run the raw and the
+#' tidy step. [cnv_merge()] merges neighboring segments.
+#'
+#' A value that the documented rules do not determine is `NA`. The package
+#' stops on input it does not know.
 #'
 #' @keywords internal
 #' @import dplyr
 #' @import stringr
-#' @importFrom forcats fct
-#' @importFrom fs dir_ls path_dir path_file
-#' @importFrom purrr discard list_rbind map map_chr set_names
-#' @importFrom readr cols_only read_file read_lines read_tsv
-#' @importFrom tibble deframe
-#' @importFrom tidyr drop_na pivot_wider separate_longer_delim
-#' @importFrom tidyr separate_wider_delim
+#' @importFrom purrr discard list_c list_rbind list_transpose map map2 map_chr
+#' @importFrom purrr map_int map_lgl pmap reduce set_names
+#' @importFrom readr read_lines
+#' @importFrom rlang .data .env
+#' @importFrom tibble as_tibble tibble
+#' @importFrom utils head tail
 "_PACKAGE"
-
-# Column names used in dplyr expressions.
-utils::globalVariables(c(
-  # smap
-  "ISCN", "Orientation", "RefEndPos", "RefStartPos", "RefcontigID1",
-  "RefcontigID2", "SVsize", "build", "chrom1", "chrom2", "cluster",
-  "confidence", "ctrl_pct", "fusion", "genes", "pos1", "pos1_a", "pos1_b",
-  "pos2", "pos2_a", "pos2_b", "row_a", "row_b", "side", "strand1", "strand2",
-  "sv_id", "svlen", "svtype", "svtype_raw", "swap", "vaf",
-  # cnv and aneuploidy
-  "Chromosome", "Confidence", "CopyNumber", "End", "Start", "Type", "chr",
-  "chrom", "direction", "end", "fractCN", "fractChrLen",
-  "fractionalCopyNumber", "start", "types", "width",
-  # exports
-  "aneuploidy", "cnv", "export", "header", "job_id", "kind", "pipeline",
-  "smap", "stamp"
-))
